@@ -8,7 +8,7 @@ MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 
 MONGODB_URI = os.getenv("MONGODB_URI", "")
-DATABASE_NAME = os.getenv("MONGODB_DATABASE", "sample_mflix")
+DATABASE_NAME = os.getenv("MONGODB_DATABASE", "sample_mflix_Koldo")
 
 # Only film-related collections are exposed to the language model.
 QUERY_COLLECTIONS = {

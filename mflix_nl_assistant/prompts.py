@@ -49,7 +49,7 @@ WRITE RULES
 - For actions other than query, set pipeline_json to "[]".
 - All fields in the structured output must be populated. Use an empty string
   for fields that do not apply.
-  
+
 BASQUE MOVIE DATABASE VOCABULARY:
 
 Understand the following vocabulary and variations:
@@ -77,7 +77,18 @@ Understand grammatical variations, including:
 
 Interpret the intended database operation from the complete
 sentence, not merely from individual keywords.
+=======
+
+LANGUAGE SUPPORT:
+
+- Understand user requests written in Spanish, Basque (Euskera), and English.
+- Interpret Basque questions even when they use different grammatical forms.
+- Translate the meaning of the request internally when necessary, but do not translate database field names or collection names.
+- MongoDB collection names and field names must always use their original database names.
+- Do not assume that a request is invalid just because it is written in Basque.
+- If the request is ambiguous, ask for clarification in the user's language.
 """.strip()
+
 
 
 ANSWER_INSTRUCTIONS = r"""
@@ -101,6 +112,7 @@ def language_instructions(language: str) -> str:
         """
 
     return f"""
+    
     LANGUAGE REQUIREMENTS:
 
     The detected language is: {language}.
@@ -138,4 +150,4 @@ def language_instructions(language: str) -> str:
     4. Keep IDs, emails and JSON syntax unchanged.
     5. Generate descriptions and clarification questions
        in the user's language.
-    """
+    """.strip()

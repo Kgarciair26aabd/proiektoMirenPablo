@@ -1,5 +1,6 @@
 import streamlit as st
 from datetime import datetime, timezone
+import pandas as pd
 
 from database.db import update_log
 from tools.write_tools import execute_confirmed_write, write_preview_text
@@ -54,7 +55,7 @@ def render_sidebar(db):
 def render_chat_history(messages):
     """Display the conversation history and its evidence."""
 
-    for message in messages:
+    for message_index, message in enumerate(messages):
         role = message.get("role", "assistant")
         content = message.get("content", "")
 
@@ -70,10 +71,10 @@ def render_chat_history(messages):
 
             if documents is not None:
                 with st.expander(
-                    f"MongoDB results ({len(documents)} documents)"
+                    f"MongoDB results ({len(documents)} documents)",
+                    expanded=True,
                 ):
-                    st.json(documents)
-
+                    render_documents(documents, unique_key=message_index)
 
 def render_evidence(pipeline=None, documents=None):
     """Display query evidence separately when needed."""
@@ -159,3 +160,72 @@ def render_pending_write(db, pending_write):
         return "cancelled"
 
     return None
+
+
+
+def render_documents(documents, unique_key):
+    """Display MongoDB documents as a table and suitable charts."""
+    if not documents:
+        st.info("No documents found.")
+        return
+
+    df = pd.json_normalize(documents, sep=".")
+    # Show the movie title instead of its MongoDB identifier.
+    if "title" in df.columns:
+        columns = ["title"] + [
+            col for col in df.columns
+            if col not in ["title", "_id"]
+        ]
+        df = df[columns]
+    st.subheader("Query results")
+    st.dataframe(df, use_container_width=True, hide_index=True)
+
+    csv_data = df.to_csv(index=False).encode("utf-8-sig")
+
+    st.download_button(
+        label="Download results as CSV",
+        data=csv_data,
+        file_name="mflix_query_results.csv",
+        mime="text/csv",
+        use_container_width=True,
+        key=f"download_csv_{unique_key}",
+    )
+
+    numeric_columns = [
+        col for col in df.columns
+        if pd.api.types.is_numeric_dtype(df[col])
+        and not pd.api.types.is_bool_dtype(df[col])
+    ]
+
+    categorical_columns = [
+        col for col in df.columns
+        if col not in numeric_columns
+    ]
+
+    if len(df) < 2:
+        return
+
+    if not numeric_columns or not categorical_columns:
+        return
+
+    st.subheader("Results visualization")
+
+    # Una sola métrica numérica: gráfico de barras.
+    if len(numeric_columns) == 1:
+        x_column = categorical_columns[0]
+        y_column = numeric_columns[0]
+
+        chart_df = df[[x_column, y_column]].copy()
+        chart_df[x_column] = chart_df[x_column].astype(str)
+        chart_df = chart_df.set_index(x_column)
+
+        st.bar_chart(chart_df)
+
+    # Varias métricas numéricas: gráfico de líneas.
+    else:
+        x_column = categorical_columns[0]
+        chart_df = df[[x_column] + numeric_columns].copy()
+        chart_df[x_column] = chart_df[x_column].astype(str)
+        chart_df = chart_df.set_index(x_column)
+
+        st.line_chart(chart_df)
