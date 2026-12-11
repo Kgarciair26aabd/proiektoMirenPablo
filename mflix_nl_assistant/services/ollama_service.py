@@ -6,20 +6,27 @@ from bson import json_util
 
 from config import MODEL
 from models.mongo_plan import MongoPlan
-from prompts import PLANNER_INSTRUCTIONS, ANSWER_INSTRUCTIONS
+from prompts import PLANNER_INSTRUCTIONS, ANSWER_INSTRUCTIONS, language_instructions
 
 
 def get_ollama_client(host: str) -> ollama.Client:
     return ollama.Client(host=host)
 
 
-def generate_plan(ai: ollama.Client, user_request: str) -> MongoPlan:
+def generate_plan(ai, user_request: str, language: str):
+
+    system_prompt = (
+        PLANNER_INSTRUCTIONS
+        + "\n\n"
+        + language_instructions(language)
+    )
+
     response = ai.chat(
         model=MODEL,
         messages=[
             {
                 "role": "system",
-                "content": PLANNER_INSTRUCTIONS,
+                "content": system_prompt,
             },
             {
                 "role": "user",
@@ -33,7 +40,6 @@ def generate_plan(ai: ollama.Client, user_request: str) -> MongoPlan:
     return MongoPlan.model_validate_json(
         response["message"]["content"]
     )
-
 
 def generate_grounded_answer(
     ai: ollama.Client,
@@ -49,6 +55,11 @@ def generate_grounded_answer(
     safe_documents,
     ensure_ascii=False,
 )
+    system_prompt = (
+        ANSWER_INSTRUCTIONS
+        + "\n\n"
+        + language_instructions(language)
+    )
 
     documents_json = documents_json[:26000]
 
@@ -57,7 +68,7 @@ def generate_grounded_answer(
         messages=[
             {
                 "role": "system",
-                "content": ANSWER_INSTRUCTIONS,
+                "content": system_prompt,
             },
             {
                 "role": "user",

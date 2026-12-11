@@ -177,3 +177,32 @@ if user_request:
         st.session_state.pending_write = result["pending_write"]
 
     st.rerun()
+
+
+# --------------------------------------------------
+# 10. Language detection
+# --------------------------------------------------
+
+from lingua import LanguageDetectorBuilder
+
+# Initialise once, rather than on every Streamlit interaction.
+LANGUAGE_DETECTOR = LanguageDetectorBuilder.from_all_languages().build()
+
+
+def detect_user_language(text: str) -> str:
+    detected = LANGUAGE_DETECTOR.detect_language_of(text)
+
+    if detected is None:
+        return "the same language used by the user"
+
+    language_names = {
+        "BASQUE": "Basque (Euskara Batua)",
+        "SPANISH": "Spanish",
+        "ENGLISH": "English",
+    }
+
+    return language_names.get(
+        detected.name,
+        detected.name.replace("_", " ").title()
+    )
+    

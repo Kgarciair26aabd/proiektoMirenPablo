@@ -1,6 +1,6 @@
 
 from datetime import datetime, timezone
-
+from services.language_service import detect_user_language
 from database.db import start_log, update_log
 from models.mongo_plan import MongoPlan
 from services.ollama_service import generate_plan
@@ -11,11 +11,13 @@ from tools.write_tools import prepare_write, write_preview_text
 def handle_user_request(db, ai, user_request: str):
     """Coordinate the assistant request from planning to execution."""
 
+    language = detect_user_language(user_request)
+    
     log_id = start_log(db, user_request)
 
     try:
         # Generate a structured plan using Ollama.
-        plan = generate_plan(ai, user_request)
+        plan = generate_plan(ai, user_request, language)
 
         if plan.action == "clarify":
             answer = plan.clarification_question.strip()
@@ -43,6 +45,7 @@ def handle_user_request(db, ai, user_request: str):
                 "documents": None,
                 "log_id": log_id,
             }
+
 
         if plan.action == "query":
             answer, pipeline, documents = execute_query(
